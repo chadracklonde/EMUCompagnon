@@ -1,0 +1,74 @@
+name: Publier la version Web (GitHub Pages)
+
+# Publie l'app sur https://chadracklonde.github.io/EMUCompagnon/
+# À chaque push sur main, ou à la demande depuis l'onglet « Actions ».
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un seul déploiement à la fois ; le plus récent remplace les précédents.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Construire la version Web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          # Même version figée que dans main.yml
+          flutter-version: '3.47.9'
+          channel: 'stable'
+          cache: true
+
+      - name: Générer le dossier web/ (absent du dépôt)
+        run: |
+          if [ ! -d "web" ]; then
+            flutter create --platforms=web --org com.emucompagnon --project-name emu_compagnon /tmp/scaffold
+            cp -r /tmp/scaffold/web .
+          fi
+
+      - name: Récupérer les dépendances
+        run: flutter pub get
+
+      - name: Installer les binaires SQLite pour le Web
+        run: dart run sqflite_common_ffi_web:setup
+
+      # --base-href : l'app vit dans le sous-dossier /EMUCompagnon/ ;
+      # sans cela, la page reste blanche.
+      - name: Construire la version Web
+        run: flutter build web --release --base-href "/EMUCompagnon/"
+
+      # Sur GitHub Pages, un rechargement sur une adresse inconnue renvoie
+      # 404.html : on y met la même page que l'accueil.
+      - name: Ajouter 404.html
+        run: cp build/web/index.html build/web/404.html
+
+      - name: Préparer l'artefact Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    name: Déployer sur GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Déployer
+        id: deployment
+        uses: actions/deploy-pages@v4
