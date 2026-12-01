@@ -1,6 +1,6 @@
 name: Publier la version Web (GitHub Pages)
 
-# Publie l'app sur https://chadracklonde.github.io/EMUCompagnon/
+# Publie l'app sur https://chadracklonde.github.io/EMUCompagnon/ (branche gh-pages)
 # À chaque push sur main, ou à la demande depuis l'onglet « Actions ».
 on:
   push:
@@ -8,9 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 # Un seul déploiement à la fois ; le plus récent remplace les précédents.
 concurrency:
@@ -56,19 +54,14 @@ jobs:
       - name: Ajouter 404.html
         run: cp build/web/index.html build/web/404.html
 
-      - name: Préparer l'artefact Pages
-        uses: actions/upload-pages-artifact@v3
+      # Publie le dossier build/web sur la branche gh-pages (créée au besoin).
+      - name: Publier sur la branche gh-pages
+        uses: peaceiris/actions-gh-pages@v4
         with:
-          path: build/web
-
-  deploy:
-    name: Déployer sur GitHub Pages
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Déployer
-        id: deployment
-        uses: actions/deploy-pages@v4
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: build/web
+          publish_branch: gh-pages
+          force_orphan: true
+          user_name: 'Chadrack Londe'
+          user_email: 'chadracklonde@users.noreply.github.com'
+          commit_message: 'Publier la version Web'
