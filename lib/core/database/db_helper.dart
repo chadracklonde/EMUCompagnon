@@ -84,6 +84,8 @@ class DbHelper {
     return _dbFuture ??= _initDb().catchError((Object e, StackTrace s) {
       // Don't cache a failure forever: let the next caller try again.
       _dbFuture = null;
+      // ignore: avoid_print
+      print('EMU_DB_ERROR: $e\n$s');
       Error.throwWithStackTrace(e, s);
     });
   }
