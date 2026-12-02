@@ -44,6 +44,17 @@ jobs:
       - name: Installer les binaires SQLite pour le Web
         run: dart run sqflite_common_ffi_web:setup
 
+      # Le setup ci-dessus télécharge un sqlite3.wasm pour sqlite3 2.x, alors
+      # que pubspec.lock utilise sqlite3 3.x : le navigateur le refuse
+      # (« WebAssembly.instantiate(): Import #25 "env" »). On récupère donc
+      # le fichier qui correspond EXACTEMENT à la version verrouillée.
+      - name: Installer le sqlite3.wasm qui correspond à la version verrouillée
+        run: |
+          VERSION=$(awk '/^  sqlite3:$/{f=1} f&&/version:/{gsub(/"/,"",$2); print $2; exit}' pubspec.lock)
+          echo "sqlite3 (pubspec.lock) = $VERSION"
+          curl -fsSL -o web/sqlite3.wasm "https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-${VERSION}/sqlite3.wasm"
+          ls -l web/sqlite3.wasm
+
       # --base-href : l'app vit dans le sous-dossier /EMUCompagnon/ ;
       # sans cela, la page reste blanche.
       - name: Construire la version Web
